@@ -1,0 +1,36 @@
+--- server.ts
++++ server.ts
+@@ -796,16 +796,31 @@
+   if (!shouldTrigger) return;
+ 
+-  const prompt = `
++  let prompt = '';
++  if (actionType === 'instagram_dm') {
++    prompt = `You are an expert veterinary communicator at ${mockDB.brandKits[0].clinicName}.
++Client "${client.name}" sent a message on Instagram.
++Goal: ${promptContext}
++
++Output strict JSON matching this interface:
++{
++  "intent": "Booking" | "Question" | "Emergency" | "Other",
++  "suggestedReplies": string[] // 3 suggestions
++}
++`;
++  } else {
++    prompt = `
+ You are an expert veterinary communicator at ${mockDB.brandKits[0].clinicName}.
+ Generate a ${actionType} message for client "${client.name}".
+ Goal: ${promptContext}
+ 
+ CRITICAL AI GUARDRAILS:
+ 1. Language: The output MUST be in Slovak ("sk") and Hungarian ("hu").
+ 2. Fear-Free Tone: Ensure the tone is warm, professional, never fear-mongering, and provides no direct medical diagnoses. Emphasize "pohodlie" instead of "bez bolesti".
+ 3. Add disclaimer if giving advice: "Tieto rady nenahrádzajú veterinárne vyšetrenie".
+ 
+ Output strict JSON:
+ {
+   "sk": "Slovak message text",
+   "hu": "Hungarian message text"
+ }
+ `;
++  }

@@ -1,0 +1,14 @@
+--- src/lib/firebase.ts
++++ src/lib/firebase.ts
+@@ -107,6 +107,11 @@
+     const ref = doc(db, 'brandKits', brandKit.practiceId || DEFAULT_PRACTICE_ID);
+     await setDoc(ref, {
+       ...brandKit,
+       updatedAt: new Date().toISOString()
+     });
++    await fetch('/api/sync-brand-kit', {
++      method: 'POST',
++      headers: { 'Content-Type': 'application/json' },
++      body: JSON.stringify(brandKit)
++    }).catch(e => console.warn('Sync failed:', e));
+   } catch (err) {
