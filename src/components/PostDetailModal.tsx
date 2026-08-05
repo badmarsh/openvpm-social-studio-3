@@ -296,7 +296,7 @@ export const PostDetailModal: React.FC<PostDetailModalProps> = ({
                   </button>
                   {post.templateId && ['tpl_did_you_know', 'tpl_myth_vs_fact', 'tpl_when_to_call', 'tpl_seasonal_hazard'].includes(post.templateId) && (
                     <button
-                      onClick={() => alert('Vygenerované 16:9 a uložené do zložky TV slučka vo Firebase Storage!')}
+                      onClick={() => window.open('?tv-loop=true', '_blank')}
                       className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-4 py-2 rounded-xl cursor-pointer flex items-center gap-2"
                     >
                       Export do TV slučka (16:9)

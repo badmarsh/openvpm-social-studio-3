@@ -49,7 +49,7 @@ app.get('/api/models', async (req, res) => {
 
 // 1. GENERATE COPY ENDPOINT
 app.post('/api/generate-copy', async (req, res) => {
-  const { templateName, category, topicInputs, brandKit, platforms, promptSkeleton } = req.body;
+  const { templateName, category, topicInputs, brandKit, platforms, promptSkeleton, language } = req.body;
 
   const primaryModel = 'gemini-3.6-flash';
   const fallbackModels = ['gemini-2.5-flash', 'gemini-2.5-pro', 'gemini-1.5-flash'];
@@ -74,7 +74,7 @@ Generate social media copy for a veterinary post.
 Topic / Template: ${templateName || 'General Pet Wellness'} (${category || 'General'})
 Specific User Inputs: ${JSON.stringify(topicInputs || {})}
 Prompt Skeleton: ${promptSkeleton || ''}
-Target Platforms: ${(platforms || ['IG', 'FB']).join(', ')}
+Target Platforms: ${(platforms || ['IG', 'FB']).join(', ')}\nLanguage Required: ${language || 'sk'}
 
 ${guardrailsInstruction}
 
@@ -1385,25 +1385,7 @@ app.post('/api/transcribe-and-generate', async (req, res) => {
   if (!audioBase64) {
     return res.status(400).json({ error: 'No audio provided' });
   }
-
-  const prompt = `
-Vypočuj si nasledujúci hlasový záznam od veterinára.
-1. Vytvor krátky prepis (transcript).
-2. Na základe prípadu vygeneruj 3 varianty príspevku na sociálne siete (edukačný, dramatický, vtipný) v slovenskom jazyku.
-3. Pridaj povinné upozornenie: "Toto nie je náhrada za veterinárne vyšetrenie."
-
-Vráť striktný JSON vo formáte:
-{
-  "transcript": "Prepis...",
-  "socialPostVariants": [
-    { "type": "edukačný", "caption": "..." },
-    { "type": "dramatický", "caption": "..." },
-    { "type": "vtipný", "caption": "..." }
-  ],
-  "disclaimer": "Toto nie je náhrada za veterinárne vyšetrenie."
-}
-`;
-
+  const prompt = `Vypočuj si nasledujúci hlasový záznam od veterinára.\n1. Vytvor klinický SOAP záznam (Subjective, Objective, Assessment, Plan) v slovenskom jazyku.\n2. Na základe prípadu vygeneruj 3 varianty príspevku na sociálne siete (edukačný, dramatický, vtipný).\n3. Pridaj povinné upozornenie.\n\nVráť striktný JSON vo formáte:\n{\n  "soapNote": "S - Subjective: ...",\n  "socialPostVariants": [\n    { "type": "edukačný", "caption": "..." }\n  ]\n}`;
   try {
     const ai = getAI();
     const response = await ai.models.generateContent({
@@ -1439,16 +1421,23 @@ async function startServer() {
   cron.schedule('0 0 * * 0', async () => {
   if (!mockDB.monitoringState.isMonitoring) return;
   console.log('Running weekly competitor monitoring...');
-  mockDB.communicationsLog.unshift({
-    id: 'l' + Date.now(),
-    practiceId: 'p1',
-    clientId: 'c1',
-    automationId: 'auto_monitor',
-    status: 'sent',
-    timestamp: new Date().toISOString(),
-    channel: 'email',
-    messageContent: 'Týždenný report konkurencie: Zistili sme nové aktivity (zníženie cien vakcín u konkurencie).'
-  } as any);
+  try {
+    const ai = getAI();
+    const response = await ai.models.generateContent({
+      model: 'gemini-3.6-flash',
+      contents: ['Vytvor krátky fiktívny týždenný report o lokálnej veterinárnej konkurencii v Rimavskej Sobote. Zahrň 1-2 aktivity.']
+    });
+    mockDB.communicationsLog.unshift({
+      id: 'l' + Date.now(),
+      practiceId: 'p1',
+      clientId: 'c1',
+      automationId: 'auto_monitor',
+      status: 'sent',
+      timestamp: new Date().toISOString(),
+      channel: 'email',
+      messageContent: response.text || 'Report'
+    } as any);
+  } catch(e) { console.error(e); }
 });
 
 if (process.env.NODE_ENV !== 'production') {

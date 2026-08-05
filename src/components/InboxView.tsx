@@ -6,6 +6,7 @@ export const InboxView: React.FC = () => {
   const [logs, setLogs] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedClientId, setSelectedClientId] = useState<string | null>(null);
+  const [clientData, setClientData] = useState<any[]>([]);
   const [customReply, setCustomReply] = useState('');
   const { showToast } = useToast();
 
@@ -15,6 +16,10 @@ export const InboxView: React.FC = () => {
 
   const fetchLogs = async () => {
     try {
+      const clientsRes = await fetch('/api/clients');
+      const clientsJson = await clientsRes.json();
+      setClientData(clientsJson);
+
       const res = await fetch('/api/logs');
       const data = await res.json();
       setLogs(data);
@@ -64,7 +69,8 @@ export const InboxView: React.FC = () => {
   const activeClientLogs = selectedClientId ? groupedLogs[selectedClientId] || [] : [];
   const displayLogs = [...activeClientLogs].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
 
-  const activeClientName = displayLogs.length > 0 ? (displayLogs[0].clientId) : '';
+  const getClientName = (id: string) => clientData.find(c => c.id === id)?.name || id;
+  const activeClientName = displayLogs.length > 0 ? getClientName(displayLogs[0].clientId) : '';
 
   return (
     <div className="space-y-6 max-w-6xl mx-auto h-[80vh] flex flex-col">
@@ -90,7 +96,7 @@ export const InboxView: React.FC = () => {
              {clients.map((c, i) => (
                 <div key={i} onClick={() => setSelectedClientId(c.clientId)} className={`p-4 border-b border-[#E8E1D5] cursor-pointer hover:bg-[#FAF8F5] ${c.unread ? 'bg-emerald-50/30' : ''} ${selectedClientId === c.clientId ? 'bg-[#FAF8F5] border-l-4 border-l-[#134027]' : ''}`}>
                    <div className="flex justify-between items-start mb-1">
-                     <span className="font-bold text-sm text-[#2D3748]">{c.clientId}</span>
+                     <span className="font-bold text-sm text-[#2D3748]">{getClientName(c.clientId)}</span>
                      <span className="text-[10px] font-medium text-stone-400">{new Date(c.latestLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                    </div>
                    <div className="flex items-center gap-2">

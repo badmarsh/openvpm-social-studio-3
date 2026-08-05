@@ -1,3 +1,4 @@
+import { TVLoopView } from "./components/TVLoopView";
 import React, { useState, useEffect } from 'react';
 import {
   BrandKit,
@@ -45,6 +46,7 @@ import { PostDetailModal } from './components/PostDetailModal';
 import { ToastProvider, useToast } from './context/ToastContext';
 
 function AppContent() {
+  if (window.location.search.includes("tv-loop")) return <TVLoopView />;
   const [currentTab, setCurrentTab] = useState<string>('dashboard');
   const [role, setRole] = useState<UserRole>('drafter');
   const [collapsed, setCollapsed] = useState<boolean>(false);
@@ -116,6 +118,31 @@ function AppContent() {
     setWizardTopic(initialTopic || '');
     setCurrentTab('wizard');
   };
+
+  // Client-side Mock Scheduler
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setPosts(currentPosts => {
+        const now = new Date();
+        const updatedPosts = [...currentPosts];
+        let changed = false;
+        
+        updatedPosts.forEach(post => {
+          if (post.status === 'scheduled' && post.scheduledDate) {
+            const scheduled = new Date(post.scheduledDate);
+            if (scheduled <= now) {
+              post.status = 'published';
+              apiUpdatePostStatus(post.id, 'published');
+              changed = true;
+            }
+          }
+        });
+        
+        return changed ? updatedPosts : currentPosts;
+      });
+    }, 10000); // Check every 10 seconds for demo purposes
+    return () => clearInterval(interval);
+  }, []);
 
   // Save Brand Kit
   const handleSaveBrandKit = async (updated: BrandKit) => {

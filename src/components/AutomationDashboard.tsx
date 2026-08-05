@@ -75,8 +75,11 @@ export const AutomationDashboard: React.FC = () => {
           <button onClick={() => fireMockWebhook('appointment.no_show', 'c2')} className="text-[10px] bg-amber-100 text-amber-700 font-bold px-3 py-1.5 rounded-lg border border-amber-200 hover:bg-amber-200">
             Mock: No-Show (Anna)
           </button>
-          <button onClick={() => fireMockWebhook('instagram.dm', 'c4', { message: 'Koľko stojí kastrácia?' })} className="text-[10px] bg-purple-100 text-purple-700 font-bold px-3 py-1.5 rounded-lg border border-purple-200 hover:bg-purple-200">
+          <button onClick={() => fireMockWebhook('instagram.dm', 'c1', { message: 'Koľko stojí kastrácia?' })} className="text-[10px] bg-purple-100 text-purple-700 font-bold px-3 py-1.5 rounded-lg border border-purple-200 hover:bg-purple-200">
             Mock: IG DM (Cena)
+          </button>
+          <button onClick={() => fireMockWebhook('wellness_plan.expired', 'c2')} className="text-[10px] bg-emerald-100 text-emerald-700 font-bold px-3 py-1.5 rounded-lg border border-emerald-200 hover:bg-emerald-200">
+            Mock: Expired Plan
           </button>
         </div>
       </div>

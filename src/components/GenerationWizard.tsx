@@ -58,7 +58,7 @@ export const GenerationWizard: React.FC<GenerationWizardProps> = ({
           templateName: selectedTemplate?.name || 'Voľné zadanie', 
           topicInputs: { main: topicInput }, 
           brandKit,
-          language: 'sk'
+          language: 'SK aj HU (dvojjazyčne)'
         })
       });
       const copyData = await copyRes.json();
@@ -72,7 +72,7 @@ export const GenerationWizard: React.FC<GenerationWizardProps> = ({
 
       // 2. Generate Media
       if (contentType === 'image') {
-        const imgRes = await fetch('/api/generate/image', {
+        const imgRes = await fetch('/api/generate-image', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ 
@@ -82,8 +82,20 @@ export const GenerationWizard: React.FC<GenerationWizardProps> = ({
         const imgData = await imgRes.json();
         if (imgData.url) setGeneratedMedia(imgData.url);
       } else {
-        showToast('Generovanie videa', 'Video sa generuje na pozadí.');
-        setGeneratedMedia('video_placeholder');
+        const vidRes = await fetch('/api/generate-video', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ 
+            prompt: `Short professional video for a vet clinic about ${topicInput}`
+          })
+        });
+        const vidData = await vidRes.json();
+        if (vidData.operationName) {
+          showToast('Generovanie videa', 'Video sa generuje na pozadí (polling).');
+          setGeneratedMedia('video_placeholder');
+        } else {
+          showToast('Chyba', 'Nepodarilo sa spustiť generovanie videa.');
+        }
       }
       
     } catch(e) {
@@ -95,14 +107,26 @@ export const GenerationWizard: React.FC<GenerationWizardProps> = ({
   };
 
   const handleSave = (status: 'draft' | 'published') => {
+    const plats = selectedTemplate?.platforms || ['IG', 'FB'];
+    const variants: Record<string, any> = {};
+    plats.forEach(plat => {
+      variants[plat] = {
+        platform: plat,
+        caption: generatedText + '\n\n' + hashtags.join(' '),
+        hashtags: hashtags,
+        mediaUrl: generatedMedia,
+        aspectRatio: '1:1',
+      };
+    });
+
     const newPost: Post = {
       id: 'p_' + Date.now(),
       templateId: selectedTemplate?.id || 'custom',
-      platforms: selectedTemplate?.platforms || ['IG', 'FB'],
-      caption: generatedText + '\n\n' + hashtags.join(' '),
-      visualUrl: generatedMedia,
+      platforms: plats,
+      variants,
       status,
-      scheduledDate: new Date(Date.now() + 86400000).toISOString(),
+      scheduledDate: new Date(Date.now() + 86400000).toISOString().split('T')[0],
+      scheduledTime: '10:00 AM',
       authorId: 'u1',
       brandKitId: brandKit.practiceId
     };
@@ -123,7 +147,7 @@ export const GenerationWizard: React.FC<GenerationWizardProps> = ({
           templateName: 'Refinement', 
           topicInputs: { main: `Uprav nasledovný text podľa inštrukcií. Pôvodný text: "${generatedText}". Inštrukcie: "${oldPrompt}"` }, 
           brandKit,
-          language: 'sk'
+          language: 'SK aj HU (dvojjazyčne)'
         })
       });
       const copyData = await copyRes.json();
