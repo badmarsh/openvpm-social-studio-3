@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { MessageSquare, Phone, MoreVertical, Search, CheckCircle2, User, Send } from 'lucide-react';
+import { MessageSquare, MoreVertical, CheckCircle2, Send } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
 
 export const InboxView: React.FC = () => {
@@ -38,7 +38,7 @@ export const InboxView: React.FC = () => {
       const res = await fetch(`/api/logs/${logId}/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ replyText: text })
+        body: JSON.stringify({ replyText: text }),
       });
       if (res.ok) {
         showToast('Odoslané', 'Odpoveď bola odoslaná klientovi.');
@@ -50,6 +50,18 @@ export const InboxView: React.FC = () => {
     }
   };
 
+  const getClientName = (id: string) => {
+    const found = clientData.find(c => c.id === id);
+    return found?.name || null; // return null if not found so we can show a fallback
+  };
+
+  const getDisplayName = (id: string) => {
+    const name = getClientName(id);
+    if (name) return name;
+    // Format raw id slightly better as a last resort
+    return id.charAt(0).toUpperCase() + id.slice(1);
+  };
+
   // Group by client
   const groupedLogs = logs.reduce((acc, log) => {
     if (!acc[log.clientId]) acc[log.clientId] = [];
@@ -57,139 +69,249 @@ export const InboxView: React.FC = () => {
     return acc;
   }, {} as Record<string, any[]>);
 
-  const clients = Object.keys(groupedLogs).map(clientId => {
-    const clientLogs = groupedLogs[clientId];
-    return {
+  const clients = Object.keys(groupedLogs)
+    .map(clientId => ({
       clientId,
-      latestLog: clientLogs[0], // assume newest is first from API
-      unread: clientLogs.some((l: any) => l.status === 'draft')
-    };
-  }).sort((a, b) => new Date(b.latestLog.timestamp).getTime() - new Date(a.latestLog.timestamp).getTime());
+      latestLog: groupedLogs[clientId][0],
+      unread: groupedLogs[clientId].some((l: any) => l.status === 'draft'),
+    }))
+    .sort(
+      (a, b) =>
+        new Date(b.latestLog.timestamp).getTime() - new Date(a.latestLog.timestamp).getTime()
+    );
 
   const activeClientLogs = selectedClientId ? groupedLogs[selectedClientId] || [] : [];
-  const displayLogs = [...activeClientLogs].sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
-
-  const getClientName = (id: string) => clientData.find(c => c.id === id)?.name || id;
-  const activeClientName = displayLogs.length > 0 ? getClientName(displayLogs[0].clientId) : '';
+  const displayLogs = [...activeClientLogs].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
 
   return (
-    <div className="space-y-6 max-w-6xl mx-auto h-[80vh] flex flex-col">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-extrabold text-[#134027] tracking-tight">Omnichannel Inbox</h2>
-          <p className="text-sm text-stone-500 font-medium mt-1">Všetka komunikácia na jednom mieste (E-mail, SMS, Instagram, FB).</p>
-        </div>
+    <div className="space-y-5 max-w-6xl mx-auto h-[82vh] flex flex-col">
+      {/* Page title */}
+      <div>
+        <h2 className="text-xl font-bold" style={{ color: '#1e2a22' }}>
+          Omnichannel Inbox
+        </h2>
+        <p className="text-xs mt-0.5" style={{ color: '#8e9e94' }}>
+          E-mail, SMS, Instagram, Facebook — všetka komunikácia na jednom mieste.
+        </p>
       </div>
-      
-      <div className="flex-1 bg-white rounded-3xl border border-[#E8E1D5] shadow-sm flex overflow-hidden">
-        {/* Sidebar */}
-        <div className="w-80 border-r border-[#E8E1D5] flex flex-col">
-          <div className="p-4 border-b border-[#E8E1D5] space-y-3">
-             <div className="relative">
-                <Search className="w-4 h-4 text-stone-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input type="text" placeholder="Vyhľadať správy..." className="w-full bg-[#FAF8F5] border border-[#E8E1D5] rounded-xl py-2 pl-9 pr-3 text-sm focus:outline-none focus:ring-2 focus:ring-[#134027]/20" />
-             </div>
+
+      <div
+        className="flex-1 flex overflow-hidden"
+        style={{ borderRadius: '12px', border: '1px solid #e5e2dc', backgroundColor: '#fff' }}
+      >
+        {/* Conversation list */}
+        <div className="w-72 shrink-0 flex flex-col border-r" style={{ borderColor: '#e5e2dc' }}>
+          <div className="px-4 py-3 border-b" style={{ borderColor: '#e5e2dc', backgroundColor: '#fafaf9' }}>
+            <p className="text-xs font-semibold uppercase tracking-wider" style={{ color: '#8e9e94' }}>
+              Konverzácie
+            </p>
           </div>
-          
-          <div className="flex-1 overflow-y-auto">
-             {loading && <div className="p-4 text-sm text-stone-400">Načítavam...</div>}
-             {clients.map((c, i) => (
-                <div key={i} onClick={() => setSelectedClientId(c.clientId)} className={`p-4 border-b border-[#E8E1D5] cursor-pointer hover:bg-[#FAF8F5] ${c.unread ? 'bg-emerald-50/30' : ''} ${selectedClientId === c.clientId ? 'bg-[#FAF8F5] border-l-4 border-l-[#134027]' : ''}`}>
-                   <div className="flex justify-between items-start mb-1">
-                     <span className="font-bold text-sm text-[#2D3748]">{getClientName(c.clientId)}</span>
-                     <span className="text-[10px] font-medium text-stone-400">{new Date(c.latestLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
-                   </div>
-                   <div className="flex items-center gap-2">
-                     <div className="w-4 h-4 rounded bg-[#134027]/10 flex items-center justify-center shrink-0">
-                       <MessageSquare className="w-2.5 h-2.5 text-blue-600" />
-                     </div>
-                     <p className="text-xs text-stone-500 truncate">{c.latestLog.messageContent || c.latestLog.originalMessage}</p>
-                   </div>
+          <div className="flex-1 overflow-y-auto custom-scrollbar">
+            {loading && (
+              <div className="p-4 space-y-3">
+                {[...Array(4)].map((_, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full skeleton shrink-0" />
+                    <div className="flex-1 space-y-1.5">
+                      <div className="h-3 skeleton rounded w-3/4" />
+                      <div className="h-2.5 skeleton rounded w-full" />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+            {clients.map((c, i) => {
+              const active = selectedClientId === c.clientId;
+              const displayName = getDisplayName(c.clientId);
+              const initials = displayName
+                .split(' ')
+                .map((n: string) => n[0])
+                .join('')
+                .slice(0, 2)
+                .toUpperCase();
+              return (
+                <div
+                  key={i}
+                  onClick={() => setSelectedClientId(c.clientId)}
+                  className="px-4 py-3 cursor-pointer transition-colors border-b flex items-start gap-3"
+                  style={{
+                    borderColor: '#f0eeea',
+                    backgroundColor: active ? '#f0f7f3' : 'transparent',
+                    borderLeft: active ? '3px solid #134027' : '3px solid transparent',
+                  }}
+                  onMouseEnter={e => { if (!active) e.currentTarget.style.backgroundColor = '#fafaf9'; }}
+                  onMouseLeave={e => { if (!active) e.currentTarget.style.backgroundColor = 'transparent'; }}
+                >
+                  {/* Avatar */}
+                  <div
+                    className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-bold shrink-0"
+                    style={{ backgroundColor: active ? '#134027' : '#e8f2ec', color: active ? '#fff' : '#134027' }}
+                  >
+                    {initials}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between mb-0.5">
+                      <span className="text-xs font-semibold truncate" style={{ color: '#1e2a22' }}>
+                        {displayName}
+                      </span>
+                      <span className="text-[10px] shrink-0 ml-1" style={{ color: '#8e9e94' }}>
+                        {new Date(c.latestLog.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
+                    </div>
+                    <p className="text-[11px] truncate" style={{ color: '#8e9e94' }}>
+                      {c.latestLog.messageContent || c.latestLog.originalMessage}
+                    </p>
+                  </div>
+                  {c.unread && (
+                    <div
+                      className="w-2 h-2 rounded-full shrink-0 mt-1"
+                      style={{ backgroundColor: '#c9a227' }}
+                    />
+                  )}
                 </div>
-             ))}
+              );
+            })}
           </div>
         </div>
-        
-        {/* Main Content Area */}
-        <div className="flex-1 flex flex-col bg-[#FAF8F5]">
-           {selectedClientId ? (
-             <>
-               <div className="p-4 bg-white border-b border-[#E8E1D5] flex justify-between items-center">
-                 <div>
-                   <h3 className="font-bold text-[#2D3748]">{selectedClientId}</h3>
-                   <p className="text-xs text-stone-500">Zákazník z databázy</p>
-                 </div>
-                 <button className="p-2 text-stone-400 hover:text-[#134027] rounded-lg hover:bg-stone-100">
-                   <MoreVertical className="w-5 h-5" />
-                 </button>
-               </div>
-               
-               <div className="flex-1 p-6 overflow-y-auto space-y-4">
-                  {displayLogs.map((log, i) => (
-                    <div key={log.id} className="space-y-2">
-                      {log.originalMessage && (
-                        <div className="flex justify-start">
-                          <div className="bg-white p-3 rounded-2xl rounded-tl-none border border-[#E8E1D5] shadow-xs max-w-[80%]">
-                            <p className="text-sm text-[#2D3748]">{log.originalMessage}</p>
-                            <p className="text-[9px] text-stone-400 mt-1 text-right">{new Date(log.timestamp).toLocaleString()}</p>
-                          </div>
+
+        {/* Chat area */}
+        <div className="flex-1 flex flex-col" style={{ backgroundColor: '#fafaf9' }}>
+          {selectedClientId ? (
+            <>
+              {/* Chat header */}
+              <div
+                className="px-5 py-3.5 flex items-center justify-between border-b"
+                style={{ backgroundColor: '#fff', borderColor: '#e5e2dc' }}
+              >
+                <div>
+                  <h3 className="text-sm font-semibold" style={{ color: '#1e2a22' }}>
+                    {getDisplayName(selectedClientId)}
+                  </h3>
+                  <p className="text-[11px]" style={{ color: '#8e9e94' }}>Zákazník z databázy</p>
+                </div>
+                <button
+                  className="p-2 rounded-lg cursor-pointer transition-colors"
+                  style={{ color: '#8e9e94' }}
+                  onMouseEnter={e => (e.currentTarget.style.backgroundColor = '#f0eeea')}
+                  onMouseLeave={e => (e.currentTarget.style.backgroundColor = 'transparent')}
+                >
+                  <MoreVertical className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Messages */}
+              <div className="flex-1 px-5 py-4 overflow-y-auto custom-scrollbar space-y-4">
+                {displayLogs.map(log => (
+                  <div key={log.id} className="space-y-2">
+                    {log.originalMessage && (
+                      <div className="flex justify-start">
+                        <div
+                          className="max-w-[72%] px-4 py-2.5 shadow-xs"
+                          style={{ backgroundColor: '#fff', border: '1px solid #e5e2dc', borderRadius: '12px 12px 12px 4px' }}
+                        >
+                          <p className="text-xs leading-relaxed" style={{ color: '#1e2a22' }}>
+                            {log.originalMessage}
+                          </p>
+                          <p className="text-[9px] mt-1 text-right" style={{ color: '#8e9e94' }}>
+                            {new Date(log.timestamp).toLocaleString()}
+                          </p>
                         </div>
-                      )}
-                      
-                      {log.status === 'sent' && log.messageContent && !log.messageContent.startsWith('Instagram DM') && (
+                      </div>
+                    )}
+
+                    {log.status === 'sent' &&
+                      log.messageContent &&
+                      !log.messageContent.startsWith('Instagram DM') && (
                         <div className="flex justify-end">
-                          <div className="bg-[#134027] text-white p-3 rounded-2xl rounded-tr-none shadow-xs max-w-[80%]">
-                            <p className="text-sm">{log.messageContent}</p>
-                            <p className="text-[9px] text-teal-200 mt-1 text-right">{new Date(log.timestamp).toLocaleString()}</p>
+                          <div
+                            className="max-w-[72%] px-4 py-2.5 shadow-xs"
+                            style={{ backgroundColor: '#134027', borderRadius: '12px 12px 4px 12px' }}
+                          >
+                            <p className="text-xs leading-relaxed text-white">{log.messageContent}</p>
+                            <p className="text-[9px] mt-1 text-right" style={{ color: 'rgba(255,255,255,0.5)' }}>
+                              {new Date(log.timestamp).toLocaleString()}
+                            </p>
                           </div>
                         </div>
                       )}
 
-                      {log.status === 'draft' && log.suggestedReplies && log.suggestedReplies.length > 0 && (
-                        <div className="mt-4 border border-amber-200 bg-amber-50 rounded-xl p-4">
-                          <h4 className="text-xs font-bold text-amber-900 mb-2 flex items-center gap-1">
-                            <CheckCircle2 className="w-3 h-3" /> AI Návrhy odpovedí (Zámer: {log.intent})
+                    {log.status === 'draft' &&
+                      log.suggestedReplies?.length > 0 && (
+                        <div
+                          className="mt-3 p-3 rounded-xl"
+                          style={{ border: '1px solid #f5edcc', backgroundColor: '#fef9ec' }}
+                        >
+                          <h4
+                            className="text-xs font-semibold mb-2 flex items-center gap-1"
+                            style={{ color: '#92400e' }}
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" />
+                            AI Návrhy odpovedí — zámer: {log.intent}
                           </h4>
-                          <div className="space-y-2">
+                          <div className="space-y-1.5">
                             {log.suggestedReplies.map((reply: string, idx: number) => (
-                              <button key={idx} onClick={() => handleSend(log.id, reply)} className="block w-full text-left p-3 bg-white rounded-lg border border-amber-100 text-sm text-[#2D3748] hover:border-amber-400 hover:bg-amber-100/50 transition-colors">
+                              <button
+                                key={idx}
+                                onClick={() => handleSend(log.id, reply)}
+                                className="block w-full text-left px-3 py-2 text-xs cursor-pointer transition-colors rounded-lg"
+                                style={{ backgroundColor: '#fff', border: '1px solid #f5edcc', color: '#1e2a22' }}
+                                onMouseEnter={e => (e.currentTarget.style.borderColor = '#c9a227')}
+                                onMouseLeave={e => (e.currentTarget.style.borderColor = '#f5edcc')}
+                              >
                                 {reply}
                               </button>
                             ))}
                           </div>
                         </div>
                       )}
-                    </div>
-                  ))}
-               </div>
-               
-               <div className="p-4 bg-white border-t border-[#E8E1D5]">
-                  <div className="flex items-center gap-3">
-                     <input 
-                        type="text" 
-                        value={customReply}
-                        onChange={(e) => setCustomReply(e.target.value)}
-                        placeholder="Napíšte odpoveď..." 
-                        className="flex-1 bg-[#FAF8F5] border border-[#E8E1D5] rounded-xl py-3 px-4 text-sm focus:outline-none focus:ring-2 focus:ring-[#134027]/20" 
-                     />
-                     <button 
-                        onClick={() => {
-                          const draftLog = displayLogs.find(l => l.status === 'draft');
-                          if (draftLog && customReply.trim()) handleSend(draftLog.id, customReply);
-                        }}
-                        disabled={!customReply.trim()}
-                        className="bg-[#134027] text-white px-6 py-3 rounded-xl text-sm font-bold hover:bg-teal-900 transition-colors disabled:opacity-50"
-                     >
-                       <Send className="w-4 h-4" />
-                     </button>
                   </div>
-               </div>
-             </>
-           ) : (
-             <div className="flex-1 flex items-center justify-center text-stone-400">
-               Vyberte konverzáciu vľavo
-             </div>
-           )}
+                ))}
+              </div>
+
+              {/* Reply input */}
+              <div
+                className="px-5 py-3.5 border-t"
+                style={{ backgroundColor: '#fff', borderColor: '#e5e2dc' }}
+              >
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={customReply}
+                    onChange={e => setCustomReply(e.target.value)}
+                    onKeyDown={e => {
+                      if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        const draftLog = displayLogs.find(l => l.status === 'draft');
+                        if (draftLog && customReply.trim()) handleSend(draftLog.id, customReply);
+                      }
+                    }}
+                    placeholder="Napíšte odpoveď..."
+                    className="flex-1 text-sm px-4 py-2.5 outline-none"
+                    style={{ backgroundColor: '#fafaf9', border: '1px solid #e5e2dc', borderRadius: '8px', color: '#1e2a22' }}
+                  />
+                  <button
+                    onClick={() => {
+                      const draftLog = displayLogs.find(l => l.status === 'draft');
+                      if (draftLog && customReply.trim()) handleSend(draftLog.id, customReply);
+                    }}
+                    disabled={!customReply.trim()}
+                    className="p-2.5 rounded-lg cursor-pointer transition-opacity disabled:opacity-40 hover:opacity-90"
+                    style={{ backgroundColor: '#134027', color: '#fff' }}
+                  >
+                    <Send className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            </>
+          ) : (
+            <div className="flex-1 flex items-center justify-center">
+              <div className="text-center">
+                <MessageSquare className="w-8 h-8 mx-auto mb-3 opacity-20" style={{ color: '#134027' }} />
+                <p className="text-sm" style={{ color: '#8e9e94' }}>Vyberte konverzáciu vľavo</p>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,6 +1,64 @@
 @import "tailwindcss";
 
-body {
-  background-color: #FDFBF7;
-  color: #2D3748;
+@theme inline {
+  /* Brand Colors */
+  --color-brand: #134027;
+  --color-brand-deep: #0d2d1b;
+  --color-brand-mid: #1b5e3a;
+  --color-brand-light: #e8f2ec;
+
+  --color-accent: #c9a227;
+  --color-accent-light: #f5edcc;
+
+  /* Neutrals */
+  --color-bg: #fafaf9;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f6f5f2;
+  --color-border: #e5e2dc;
+  --color-border-strong: #ccc8bf;
+
+  --color-text: #1e2a22;
+  --color-text-secondary: #586b60;
+  --color-text-muted: #8e9e94;
+
+  /* Status */
+  --color-status-draft: #92400e;
+  --color-status-review: #1d4ed8;
+  --color-status-approved: #5b21b6;
+  --color-status-scheduled: #134027;
+  --color-status-published: #134027;
+
+  /* Destructive */
+  --color-destructive: #dc2626;
+  --color-destructive-light: #fef2f2;
+
+  /* Radius scale — only 2 values */
+  --radius-card: 12px;
+  --radius-input: 8px;
+
+  /* Font families */
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 }
+
+/* Base */
+html, body {
+  background-color: var(--color-bg);
+  color: var(--color-text);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbar */
+.custom-scrollbar {
+  scrollbar-width: thin;
+  scrollbar-color: #d1cec8 transparent;
+}
+.custom-scrollbar::-webkit-scrollbar { width: 4px; }
+.custom-scrollbar::-webkit-scrollbar-thumb { background: #d1cec8; border-radius: 4px; }
+
+/* Skeleton pulse */
+@keyframes skeleton-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.5; }
+}
+.skeleton { animation: skeleton-pulse 1.5s ease-in-out infinite; background: var(--color-surface-raised); border-radius: var(--radius-input); }
