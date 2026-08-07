@@ -235,9 +235,8 @@ function AppContent() {
 
       {/* Main View Container */}
       <main
-        className={`flex-1 transition-all duration-300 px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8 max-w-7xl w-full mx-auto ${
-          collapsed ? 'md:ml-20' : 'md:ml-64'
-        }`}
+        className="flex-1 transition-all duration-300 px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8 max-w-7xl w-full mx-auto"
+        style={{ marginLeft: collapsed ? '64px' : '220px' }}
       >
         {currentTab === 'dashboard' && (
           <Dashboard
